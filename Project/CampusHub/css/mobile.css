@@ -1,0 +1,136 @@
+/* Load this file after the existing dashboard stylesheets */
+@media (max-width: 768px) {
+    .main-header {
+        height: auto;
+        min-height: 64px;
+        padding: 10px 14px;
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) auto;
+        column-gap: 12px;
+        row-gap: 10px;
+        align-items: center;
+    }
+
+    .header-brand { min-width: 0; gap: 8px; }
+    .header-logo { width: 40px; height: 40px; }
+    .brand-text { width: auto; min-width: 0; }
+    .brand-text h1 { font-size: 21px; }
+    .brand-text p { display: none; }
+    .header-profile { position: relative; }
+    #header-profile-picture {
+        width: 38px; height: 38px;
+        min-width: 38px; min-height: 38px;
+    }
+    #header-profile-name { display: none; }
+    #profile-dropdown { top: calc(100% + 8px); }
+
+    .header-search {
+        position: relative;
+        left: auto;
+        transform: none;
+        grid-column: 1 / -1;
+        grid-row: 2;
+        width: 100%;
+        max-width: none;
+        min-width: 0;
+    }
+    #dashboard-search { height: 42px; font-size: 16px; }
+
+    .dashboard-layout {
+        display: block;
+        margin-top: 116px;
+        min-height: calc(100dvh - 116px);
+    }
+    .main-content {
+        padding: 14px 12px calc(90px + env(safe-area-inset-bottom));
+        width: 100%;
+        overflow-x: hidden;
+    }
+    .navbar {
+        position: fixed;
+        top: auto;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        z-index: 1000;
+        display: grid;
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+        gap: 0;
+        width: 100%;
+        min-width: 0;
+        height: auto;
+        max-height: none;
+        padding: 6px 4px calc(6px + env(safe-area-inset-bottom));
+        background: white;
+        border: 0;
+        border-top: 1px solid #dce0e6;
+        overflow: visible;
+    }
+    .sidebar-user, .sidebar-brand { display: none; }
+    .nav-button {
+        min-width: 0;
+        padding: 7px 2px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 5px;
+        border-radius: 7px;
+        font-size: 10px;
+        text-align: center;
+        line-height: 1.2;
+    }
+    .nav-button i { font-size: 20px; }
+    .nav-button:hover { background: #f6e7eb; color: #ba0c2f; }
+    .nav-button.active { background: #f6e7eb; color: #ba0c2f; }
+    .post-card, .create-post-block, .activity-feed { max-width: 100%; }
+    .post-card { padding: 14px; min-height: 0; }
+    .marketplace-search { flex: 1 1 100%; }
+    .marketplace-controls, .marketplace-filters { align-items: stretch; }
+    #messages-page {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin: 0;
+        padding: 0;
+        max-width: 100%;
+    }
+    #conversation-list, #current-chat { min-width: 0; width: 100%; }
+    #current-chat { min-height: 320px; }
+    img, video { max-width: 100%; }
+}
+
+/* Results appear immediately beneath dashboard search */
+.header-search { position: absolute; }
+#search-results:not([hidden]) {
+    display: block;
+    position: absolute;
+    top: calc(100% + 6px);
+    left: 0;
+    right: 0;
+    max-height: 300px;
+    overflow-y: auto;
+    background: white;
+    color: #172033;
+    border: 1px solid #dce0e6;
+    border-radius: 10px;
+    box-shadow: 0 8px 22px rgb(0 0 0 / 15%);
+    z-index: 1100;
+}
+.search-result-button {
+    display: block;
+    width: 100%;
+    padding: 13px 14px;
+    background: white;
+    color: #172033;
+    border: 0;
+    border-bottom: 1px solid #e5e7eb;
+    text-align: left;
+    font: inherit;
+    cursor: pointer;
+}
+.search-result-button:hover, .search-result-button:focus-visible { background: #f6e7eb; }
+.search-result-note { padding: 12px; color: #526071; }
+@media (max-width: 768px) {
+    .header-search { position: relative; }
+}

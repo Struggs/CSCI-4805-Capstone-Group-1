@@ -5,6 +5,7 @@ import { initializeMessages } from './messages.js';
 import { initializeProfile } from './profile.js';
 import { getCurrentUserProfile, getProfileImageUrl } from './profileutils.js';
 import { supabase } from './supabaseClient.js';
+import { initializeDashboardSearch } from './dashboardSearch.js'
 
 //finds nav bar and main content based on css
 const navbar = document.querySelector('.navbar');
@@ -59,6 +60,8 @@ async function loadSidebarUser() {
         )
 }
 
+// Initialize the dashboard search functionality
+initializeDashboardSearch()
 
 // run when CampusHub first loads
 loadSidebarUser();

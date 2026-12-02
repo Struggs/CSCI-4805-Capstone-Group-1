@@ -62,7 +62,7 @@ export function getProfileImageUrl(imagePath) {
         .from('profile-images')
         .getPublicUrl(imagePath)
 
-    return data.publicUrl
+    return data.publicUrl //store the public URL from bucket
 }
 
 // open a student's profile using their user ID
