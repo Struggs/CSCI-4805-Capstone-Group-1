@@ -5,7 +5,6 @@ import { getCurrentUserProfile, getProfileImageUrl, makeProfileClickable } from 
 import { getLikeCount, hasUserLiked, addLike, removeLike } from './likeutils.js';
 
 let feedPosts = [];
-let currentAudience = 'All';
 
 export async function initializeActivityFeed() {
     await loadPosts();
