@@ -25,6 +25,15 @@ export default defineConfig({
                     process.cwd(),
                     'Project/CampusHub/html/signup.html'
                 ),
+                forgotPassword: resolve(
+                    process.cwd(),
+                    'Project/CampusHub/html/forgot-password.html'
+                ),
+
+                resetPassword: resolve(
+                    process.cwd(),
+                    'Project/CampusHub/html/reset-password.html'
+                ),
 
                 verified: resolve(
                     process.cwd(),
