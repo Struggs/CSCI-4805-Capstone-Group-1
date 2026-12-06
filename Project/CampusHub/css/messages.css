@@ -1,3 +1,4 @@
+
 /* CampusHub - Section 10 Private Messaging */
 #messages-page{
     max-width: 1100px;
@@ -33,9 +34,6 @@
 }
 /* Conversation cards */
 #messages-page .conversation {
-   display: grid;
-    grid-template-columns: 1fr auto;
-    padding: 12px;
     display: flex;
     
     gap: 4px 8px;
@@ -146,7 +144,7 @@ min-width: 0;
     max-width: 70%;
     background-color: #f0f0f0;
     padding: 12px 16px;
-    border-radius: 16px, 16px, 4px, 16px ;
+    border-radius: 16px 16px 4px 16px;
 
 }
 /*sent message */
@@ -283,3 +281,4 @@ min-width: 0;
 #student-select[hidden] {
     display: none;
 }
+
