@@ -1,11 +1,10 @@
-
 /* CampusHub - Section 10 Private Messaging */
 #messages-page{
     max-width: 1100px;
     margin: 30px auto;
     padding: 20px;
     display: grid;
-    grid-template-columns: 380px minmax(0, 1fr);
+    grid-template-columns: 320px 1fr;
     grid-template-areas:
     "title title"
     "conversations chat";
@@ -32,46 +31,25 @@
     margin-top:0;
     margin-bottom: 15px;
 }
-/* Conversation cards */
+/*individual conversation item*/
 #messages-page .conversation {
+    width: 100%;
     display: flex;
-    
-    gap: 4px 8px;
+    align-items: center;
+    gap: 12px;
     padding: 12px;
-    margin-bottom: 8px;
-    background: #fff;
-    border: 1px solid #eee;
-    border-radius: 10px;
+    margin-bottom: 10px;
+
+    background-color: #f7f7f7;
+    border: 1px solid #ddd;
+    border-radius: 8px;
+
+    text-align: left;
     cursor: pointer;
-    box-sizing: border-box;
 }
-/* Student name */
-#messages-page .conversation h3 {
-    font-size: 14px;
-    margin: 0;
-}
-
-/* Last message preview */
-#messages-page .conversation p {
-    font-size: 12px;
-    color: #777;
-    margin: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-/* Message date */
-#messages-page .conversation-time {
-    font-size: 11px;
-    color: #999;
-    margin-left: auto;
-    flex-shrink: 0;
-}
-/* Highlight conversations */
-#messages-page .conversation:hover {
-    background: #fff1f3;
-    border-color: #ba0c2f;
+/*conversation hover */
+#messages-page .conversation:hover{
+    background-color: #eeeeee;
 }
 /*conversation profile picture */
 .conversation-profile-picture{
@@ -88,15 +66,13 @@
 width: 100%;
 min-width: 0;
 }
-/* Student names */
+/*student name*/
 .conversation-info strong {
-    font-size: 14px;
     margin-bottom: 4px;
 }
 /* most recent message */ 
 .recent-message {
-    color: #777;
-    font-size: 12px;
+    color: #555;
     
     white-space: nowrap;
     overflow: hidden;
@@ -105,9 +81,9 @@ min-width: 0;
 }
 /* most recent message time*/
 .recent-message-time {
-    margin-top: 4px;
-    font-size: 11px;
-    color: #999;
+    margin-top: 5px;
+    font-size: 12px;
+    color: #777;
 }
 /*currently opened chat */
 #current-chat{
@@ -142,9 +118,9 @@ min-width: 0;
 .received-message{
     align-self: flex-start;
     max-width: 70%;
-    background-color: #f0f0f0;
-    padding: 12px 16px;
-    border-radius: 16px 16px 4px 16px;
+    background-color: #eeeeee;
+    padding: 10px 14px;
+    border-radius: 12px;
 
 }
 /*sent message */
@@ -186,13 +162,12 @@ min-width: 0;
 /*message text box */
 #message-input{
     width: 100%;
-    height: 48px;
-    padding: 12px 15px;
-    border: 1px solid #ddd;
-    border-radius: 12px;
-    resize: none;
+    min-height:50px;
+    padding: 12px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    resize: vertical;
     box-sizing: border-box;
-    font: inherit;
     
 }
 /*text box when selected */
@@ -282,3 +257,453 @@ min-width: 0;
     display: none;
 }
 
+/* Improved conversation layout */
+#messages-page {
+    grid-template-columns: 320px minmax(0, 1fr);
+}
+
+#conversation-list,
+#current-chat {
+    min-width: 0;
+}
+
+#messages-page .conversation {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 5px 8px;
+    padding: 12px;
+    background-color: white;
+    border: 1px solid #ddd;
+    border-radius: 10px;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+#messages-page .conversation:hover {
+    background-color: #fff1f3;
+    border-color: #ba0c2f;
+}
+
+#messages-page .conversation h3 {
+    grid-column: 1 / -1;
+    font-size: 14px;
+    margin: 0;
+    overflow-wrap: anywhere;
+}
+
+#messages-page .conversation p {
+    font-size: 12px;
+    color: #777;
+    margin: 0;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+#messages-page .conversation-time {
+    font-size: 11px;
+    color: #999;
+    white-space: nowrap;
+}
+
+.received-message,
+.sent-message {
+    overflow-wrap: anywhere;
+    box-sizing: border-box;
+}
+
+/* Student search */
+#student-search {
+    width: 100%;
+    padding: 12px;
+    margin-bottom: 8px;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    box-sizing: border-box;
+    font: inherit;
+}
+
+#student-search:focus {
+    outline: none;
+    border-color: #ba0c2f;
+}
+
+#student-search-results {
+    max-height: 220px;
+    overflow-y: auto;
+    margin-bottom: 12px;
+}
+
+#student-search-results button {
+    display: block;
+    width: 100%;
+    padding: 10px;
+    margin-bottom: 4px;
+    background-color: white;
+    border: 1px solid #ddd;
+    border-radius: 6px;
+    text-align: left;
+    cursor: pointer;
+    font: inherit;
+}
+
+#student-search-results button:hover {
+    background-color: #fff1f3;
+    border-color: #ba0c2f;
+}
+
+#student-search[hidden],
+#student-search-results[hidden] {
+    display: none;
+}
+
+@media (max-width: 750px) {
+    #messages-page {
+        grid-template-columns: 1fr;
+    }
+}
+/* Final messaging improvements */
+
+#messages-page {
+    grid-template-columns: 320px minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+}
+
+#conversation-list {
+    max-height: 650px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: #cccccc transparent;
+}
+
+#conversation-list .conversation {
+    transition: background-color 0.15s ease,
+                border-color 0.15s ease,
+                box-shadow 0.15s ease;
+    cursor: pointer;
+}
+
+#conversation-list .conversation:hover {
+    background-color: #fff1f3;
+    border-color: #ba0c2f;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.05);
+}
+
+#conversation-list .conversation.active {
+    background-color: #fff1f3;
+    border-color: #ba0c2f;
+    border-left: 4px solid #ba0c2f;
+}
+
+#conversation-list .conversation.active h3 {
+    color: #ba0c2f;
+}
+
+#conversation-list .conversation h3 {
+    font-size: 15px;
+    font-weight: 600;
+}
+
+#conversation-list .conversation p {
+    font-size: 12px;
+    color: #666666;
+}
+
+#conversation-list .conversation-time {
+    font-size: 11px;
+    color: #888888;
+}
+
+#current-chat {
+    min-width: 0;
+    border-radius: 12px;
+}
+
+#current-chat h2 {
+    font-size: 21px;
+    padding-bottom: 14px;
+}
+
+#message-history {
+    min-height: 400px;
+    max-height: 500px;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scroll-behavior: smooth;
+}
+
+#message-history:empty::before {
+    content: "\f075";
+    font-family: "Font Awesome 6 Free", "Font Awesome 5 Free";
+    font-weight: 900;
+    display: block;
+    text-align: center;
+    font-size: 42px;
+    color: #d1d5db;
+    margin-top: 130px;
+    margin-bottom: 14px;
+}
+
+#message-history:empty::after {
+    content: "Start a conversation";
+    display: block;
+    text-align: center;
+    font-size: 15px;
+    color: #888888;
+}
+
+.sent-message,
+.received-message {
+    padding: 12px 15px;
+    border-radius: 14px;
+    overflow-wrap: anywhere;
+    line-height: 1.5;
+}
+
+.sent-message {
+    border-bottom-right-radius: 4px;
+}
+
+.received-message {
+    border-bottom-left-radius: 4px;
+}
+
+#message-input {
+    border-radius: 8px;
+    padding: 12px;
+    transition: border-color 0.15s ease;
+}
+
+#message-input:focus {
+    outline: none;
+    border-color: #ba0c2f;
+}
+
+#message-form button,
+#new-conversation-button {
+    background-color: #ba0c2f;
+    border-radius: 8px;
+    transition: background-color 0.15s ease;
+}
+
+#message-form button:hover,
+#new-conversation-button:hover {
+    background-color: #980a27;
+}
+
+#student-search {
+    border-radius: 8px;
+    padding: 12px;
+    background-color: #fafafa;
+}
+
+#student-search-results button {
+    transition: background-color 0.15s ease;
+}
+
+#student-search-results button:hover {
+    background-color: #fff1f3;
+    border-color: #ba0c2f;
+    color: #ba0c2f;
+}
+
+@media (max-width: 750px) {
+    #messages-page {
+        grid-template-columns: 1fr;
+    }
+
+    #conversation-list {
+        max-height: 300px;
+    }
+
+    #message-history {
+        min-height: 300px;
+    }
+}
+/* Final marketplace improvements */
+
+#listings-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 20px;
+}
+
+.listing-card {
+    border-radius: 12px;
+    overflow: hidden;
+    background-color: #ffffff;
+    border: 1px solid #e5e7eb;
+    cursor: pointer;
+    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+    transition: transform 0.18s ease,
+                box-shadow 0.18s ease,
+                border-color 0.18s ease;
+}
+
+.listing-card:hover {
+    transform: translateY(-4px);
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.10);
+    border-color: #d1d5db;
+}
+
+.listing-image {
+    height: 190px;
+    overflow: hidden;
+    background-color: #f3f4f6;
+}
+
+.listing-image img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 0.25s ease;
+}
+
+.listing-card:hover .listing-image img {
+    transform: scale(1.04);
+}
+
+.listing-info {
+    padding: 16px;
+}
+
+.listing-info h3 {
+    font-size: 17px;
+    font-weight: 700;
+    margin-bottom: 6px;
+    color: #111827;
+    overflow-wrap: anywhere;
+}
+
+.listing-price {
+    font-size: 21px;
+    font-weight: 700;
+    color: #ba0c2f;
+    margin-bottom: 8px;
+}
+
+.listing-condition {
+    display: inline-block;
+    padding: 5px 10px;
+    margin: 4px 0 10px;
+    border-radius: 20px;
+    background-color: #f0f2f5;
+    color: #4b5563;
+    font-size: 11px;
+    font-weight: 600;
+}
+
+.listing-condition[data-condition="new"] {
+    background-color: #e8f5e9;
+    color: #26743b;
+}
+
+.listing-condition[data-condition="likenew"] {
+    background-color: #eaf1fc;
+    color: #315b9a;
+}
+
+.listing-condition[data-condition="used"] {
+    background-color: #fff4e5;
+    color: #946200;
+}
+
+.listing-seller {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    color: #374151;
+    margin-top: 4px;
+}
+
+.listing-seller::before {
+    content: "\f007";
+    font-family: "Font Awesome 6 Free", "Font Awesome 5 Free";
+    font-weight: 900;
+    font-size: 12px;
+    color: #9ca3af;
+}
+
+.listing-time {
+    color: #9ca3af;
+    font-size: 11px;
+    margin-top: 7px;
+}
+
+#create-listing {
+    background-color: #ba0c2f;
+    color: #ffffff;
+    border-radius: 8px;
+    transition: background-color 0.15s ease;
+}
+
+#create-listing:hover {
+    background-color: #980a27;
+}
+
+.marketplace-search input,
+#category,
+#condition,
+#price-filter-button,
+#clear-filters {
+    border-radius: 8px;
+    transition: border-color 0.15s ease,
+                background-color 0.15s ease;
+}
+
+.marketplace-search input:focus,
+#category:focus,
+#condition:focus {
+    outline: none;
+    border-color: #ba0c2f;
+}
+
+#price-filter-button:hover,
+#clear-filters:hover {
+    background-color: #fff1f3;
+    border-color: #ba0c2f;
+}
+
+#view-more-listings {
+    background-color: #ba0c2f;
+    color: #ffffff;
+    border-radius: 8px;
+}
+
+#view-more-listings:hover {
+    background-color: #980a27;
+}
+
+@media (max-width: 1200px) {
+    #listings-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 900px) {
+    #listings-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+}
+
+@media (max-width: 550px) {
+    #listings-grid {
+        grid-template-columns: 1fr;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .listing-card,
+    .listing-image img {
+        transition: none;
+    }
+
+    .listing-card:hover,
+    .listing-card:hover .listing-image img {
+        transform: none;
+    }
+}
