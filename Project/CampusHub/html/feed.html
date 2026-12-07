@@ -1,59 +1,8 @@
 <main class="activity-feed-page">
 
-    <header class="feed-header">
-        <h1>Activity Feed</h1>
-        <p>Whats Going on Now</p>
-        <button onclick="window.location.href='index.html'" style="float: right;">Log Out</button>
-    </header>
-
-
     <div class="activity-feed" style="display: flex; flex-direction: column; gap:10px;">
 
-        <!-- Feed Container -->
-
-        <div id="feed" style="margin-top: 20px;"></div>
-
-
-        <template id="post-template">
-            <div class="post-card"
-                style="border: 1px solid #ddd; padding: 30px; margin-bottom:30px; border-radius: 30px;">
-
-                <img class="post-profile-picture" alt="Student profile" hidden
-                    style="width: 40px; height: 40px; border-radius: 50%; object-fit: cover;">
-
-                <h3 class="post-title"></h3>
-                <p class="post-author"></p>
-                <p class="post-desc"></p>
-                <div class="post-stats"></div>
-
-                <button type="button" class="comments-button">💬 Comments</button>
-
-                <div class="comments-section" hidden>
-                    <h2>Comments:</h2>
-
-                    <div class="comments-list"></div>
-
-                    <!-- Comments will be dynamically added here -->
-                    <button class="view-more-comments-button" hidden>
-                        View More Comments
-                    </button>
-
-                    <form class="comment-form">
-                        <div class="comment-input-container">
-                            <textarea name="comment" class="comment" placeholder="Leave your comment here..."
-                                maxlength="1000"></textarea>
-
-                            <p class="char-count">0/1000</p>
-                        </div>
-
-                        <button class="post" disabled>Post</button>
-                    </form>
-                </div>
-            </div>
-        </template>
-    </div>
-    <!-- Post Creation and Interface -->
-    <section class="CreatePostInterface">
+        <section class="CreatePostInterface">
 
         <button class="post-interface-button" onclick="createPostInterface()"> Create Post</button>
 
@@ -67,8 +16,9 @@
 
                 <label for="postDescription">Description</label>
                 <textarea id="postDescription" placeholder="Enter Post Description" maxlength="500"></textarea>
-                <label for="postImage">Add Picture</label>
-                <input type="file" id="postImage" accept="image/*">
+
+                <label for="postImage">Add Picture (optional) </label>
+                <input type="file" id="postImage" accept="image/jpeg,image/png">
 
                 <label for="audienceFilter">Target Audience *</label>
                 <select id="audienceFilter" name="audienceFilter" onchange="handleAudienceChange()" required>
@@ -176,5 +126,110 @@
             </div>
         </div>
     </section>
+
+        <div id="feed" style="margin-top: 20px;"></div>
+        
+
+        <div id="create-post-block">
+        </div>
+
+    </div>
+
+    <template id="post-template">
+        <article class="post-card">
+
+            <div class="post-top-row">
+                <div class="post-content">
+
+                    <!-- Post header -->
+                    <div class="post-header">
+
+                        <img class="post-profile-picture" alt="Student profile" hidden>
+
+                        <div class="post-author-info">
+
+                            <div class="post-author-line">
+
+                                <p class="post-author"></p>
+
+                                <span class="post-audience"></span>
+
+                            </div>
+
+                            <p class="post-stats"></p>
+                            
+                        </div>
+
+                    </div>
+
+                    <!-- Post body -->
+                    <div class="post-body">
+
+                        <div class="post-text">
+
+                            <h3 class="post-title"></h3>
+
+                            <p class="post-desc"></p>
+
+                        </div>
+
+                    </div>
+                </div>
+                <div class="post-media">
+
+                    <img class="post-image" alt="Post attachment" hidden>
+
+                </div>
+
+            </div>
+
+            <div class="post-footer">
+
+                <!-- Post actions and comments -->
+                <div class="post-actions">
+
+                    <button type="button" class="like-button">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path
+                                d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1.1-1.1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8z" />
+                        </svg> Like
+                        <span class="like-count">0</span>
+                    </button>
+                    <button type="button" class="comments-button">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                            stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                            <path
+                                d="M5 4.5h14a2.5 2.5 0 0 1 2.5 2.5v9a2.5 2.5 0 0 1-2.5 2.5H9l-4 3v-3.5A2.5 2.5 0 0 1 2.5 16V7A2.5 2.5 0 0 1 5 4.5z" />
+                        </svg> Comment
+                        <span class="comment-count"> </span>
+                    </button>
+                </div>
+            </div>
+            <div class="comments-section" hidden>
+                <div class="comments-list">
+                    <button class="view-more-comments-button" hidden>
+                        View More Comments
+                    </button>
+                </div>
+
+                <form class="comment-form">
+
+                    <div class="comment-input-container">
+                        <textarea name="comment" class="comment" rows="1" placeholder="Leave your comment here..."
+                            maxlength="1000"></textarea>
+                        <p class="char-count">0/1000</p>
+
+
+                    </div>
+
+                    <button class="post" disabled>Post</button>
+                </form>
+            </div>
+        </article>
+    </template>
+
+    <!-- Post Creation and Interface -->
+    
 
 </main>

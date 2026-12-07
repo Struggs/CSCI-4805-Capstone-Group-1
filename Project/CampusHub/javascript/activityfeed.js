@@ -1,23 +1,68 @@
 
 import { supabase } from './supabaseClient.js';
 import { initializeComments } from './comments.js';
-import { getProfileImageUrl } from './profileutils.js';
+import { getCurrentUserProfile, getProfileImageUrl, makeProfileClickable } from './profileutils.js';
+import { getLikeCount, hasUserLiked, addLike, removeLike } from './likeutils.js';
 
 let feedPosts = [];
-let currentAudience = 'All';
 
-//starting point, waits for loadPosts to finish.
 export async function initializeActivityFeed() {
     await loadPosts();
 }
 
+export async function getPostImageUrl(image_path) {
+
+    if (!image_path) {
+        return ''
+    }
+
+    const { data } = await supabase.storage
+        .from('post_Images')
+        .getPublicUrl(image_path)
+
+    return data.publicUrl
+}
+
+async function uploadImage(file, userId) {
+
+    if (!file) {
+        return null;
+    }
+    if (!file.type.startsWith('image/')) {
+        throw new Error('please upload a valid image')
+    }
+    if (file.size > 5 * 1024 * 1024) {
+        throw new Error('file size too large')
+    }
+    const fileExtension = file.name.split('.').pop();
+    const fileName = `${crypto.randomUUID()}.${fileExtension}`;
+
+    // Store images inside a folder belonging to the user.
+    const imagePath = `${userId}/${fileName}`;
+
+    const { data, error } = await supabase.storage
+        .from('post_Images')
+        .upload(imagePath, file, {
+            cacheControl: '3600',
+            upsert: false
+        });
+
+    if (error) {
+        console.error('Image upload failed:', error);
+        throw error;
+    }
+
+    return data.path;
+}
+
 // searches for container in html, if no container,
-//  throw error and return
+// throw error and return
 // else fetch posts table from supabase and specific columns.
 //handles if supabase throws error
-async function loadPosts() {
+export async function loadPosts() {
     const { data: authData } = await supabase.auth.getUser();
     const feedContainer = document.getElementById('feed');
+
 
     if (!feedContainer) {
         console.error('Activity feed container was not found.');
@@ -73,11 +118,43 @@ async function loadPosts() {
         profile: profilesById[post.user_id] ?? null
     }));
 
-    showActivityFeed(feedPosts, feedContainer, currentAudience);
+    const currentProfile = await getCurrentUserProfile();
+
+    if (!currentProfile) {
+        feedContainer.textContent = 'Unable to identify your student profile.';
+        return;
+    }
+
+    const visiblePosts = feedPosts.filter(post => {
+
+        switch (post.audience_type) {
+
+            case 'all_students':
+                return true;
+
+            case 'major':
+                return post.audience_value === currentProfile.major;
+
+            case 'class_year':
+                return post.audience_value === currentProfile.school_year;
+
+            case 'transfer_status':
+                return currentProfile.transfer_student === true;
+
+            case 'course_subject':
+                // Course enrollment matching still needs to be implemented.
+                return false;
+
+            default:
+                return false;
+        }
+    });
+
+    await showActivityFeed(visiblePosts, feedContainer);
 }
 
 //finds template in html
-function showActivityFeed(posts, container, audience = 'All') {
+export async function showActivityFeed(posts, container, audience = 'All') {
     const template = document.getElementById('post-template');
 
     if (!container || !template) {
@@ -85,14 +162,25 @@ function showActivityFeed(posts, container, audience = 'All') {
         return;
     }
 
+    const { data: authData, error: authError } =
+        await supabase.auth.getUser();
+
+    if (authError) {
+        console.error('Unable to get current user:', authError);
+    }
+
+    const currentUserId = authData?.user?.id ?? null;
+
     //select filtered audience property from database and replace
     //container with relevant posts
     //New audience types use audience_type and audience_value.
     const filteredPosts = audience === 'All'
         ? posts
-        : posts.filter(post =>
-            post.audience === audience ||
-            post.audience_type === audience
+        : posts.filter(
+            post =>
+                post.audience === audience ||
+                post.audience_type === audience
+
         );
 
     container.replaceChildren();
@@ -105,7 +193,8 @@ function showActivityFeed(posts, container, audience = 'All') {
 
     //runs once for each post to give it its structure.
     //clone template for each post and tie profile
-    filteredPosts.forEach(post => {
+    for (const post of filteredPosts) {
+
         const clone = template.content.cloneNode(true);
         const profile = post.profile;
 
@@ -125,40 +214,139 @@ function showActivityFeed(posts, container, audience = 'All') {
                 ? new Date(post.created_at).toLocaleString()
                 : '';
 
-        //display profile image.
-        const card = clone.querySelector('.post-card');
+        // display the student's profile picture or default image
         const profileImage = clone.querySelector('.post-profile-picture');
 
-        // Display the author's profile picture
         if (profileImage) {
             profileImage.src = getProfileImageUrl(profile?.image_path);
             profileImage.alt = profile?.name || 'Student profile';
             profileImage.hidden = false;
         }
 
+        // make the post author's name and picture clickable
+        makeProfileClickable(
+            clone.querySelector('.post-author'),
+            post.user_id
+        )
+
+        makeProfileClickable(
+            clone.querySelector('.post-profile-picture'),
+            post.user_id
+        )
+
         // Add the post image if one is stored.
-        if (post.image_path) {
-            const image = document.createElement('img'); //creates element
-            image.src = post.image_path; //points to image
-            image.alt = 'Post attachment'; //gives text
-            image.className = 'post-image'; //css class
-            image.style.maxWidth = '100%'; //formatting
-            image.style.height = 'auto';
-            card.appendChild(image); // adds image to card
+        const image = clone.querySelector('.post-image')
+
+        if (image && post.image_path) {
+
+            const postImageUrl = await getPostImageUrl(post.image_path);
+
+            if (postImageUrl) {
+                image.src = postImageUrl;
+                image.alt = 'Post attachment';
+                image.hidden = false;
+            } else {
+                image.hidden = true;
+            }
+
+        } else if (image) {
+            image.hidden = true;
         }
+
+        const card = clone.querySelector('.post-card');
 
         const commentsButton = card.querySelector('.comments-button');
         const commentsSection = card.querySelector('.comments-section');
 
         commentsButton.addEventListener('click', () => {
             commentsSection.hidden = !commentsSection.hidden;
+            if (!commentsSection.hidden) {
+                const commentInput = commentsSection.querySelector('textarea.comment');
+                commentInput?.dispatchEvent(new Event('input'));
+            }
         });
 
-        initializeComments(card, post.id);
+        initializeComments(card, post.id, post.user_id);
 
-        // adds card to feed
+        // Get the Like button and count from the HTML template.
+        const likeButton = card.querySelector('.like-button');
+        const likeCountDisplay = card.querySelector('.like-count');
+
+        // Check that both elements exist.
+        if (!likeButton || !likeCountDisplay) {
+            console.error('Like button or like count is missing from the post template.');
+        } else {
+
+            try {
+                // Retrieve the current like count and whether the user liked the post.
+                const [likeCount, userLiked] = await Promise.all([
+                    getLikeCount(post.id, 'post'),
+                    currentUserId
+                        ? hasUserLiked(currentUserId, post.id, 'post')
+                        : Promise.resolve(false)
+                ]);
+
+                // Update the button and count.
+
+                likeButton.disabled = !currentUserId;
+                likeButton.setAttribute('aria-pressed', String(userLiked));
+
+                likeCountDisplay.textContent = likeCount ?? 0;
+
+                // Handle liking and unliking.
+                likeButton.addEventListener('click', async () => {
+
+                    if (!currentUserId || likeButton.disabled) {
+                        return;
+                    }
+
+                    likeButton.disabled = true;
+
+                    try {
+                        let success;
+
+                        if (likeButton.getAttribute('aria-pressed') === 'true') {
+
+                            success = await removeLike(currentUserId, post.id, 'post');
+
+                            if (success) {
+                                likeButton.setAttribute('aria-pressed', 'false');
+
+                                likeCountDisplay.textContent = Math.max(
+                                    0,
+                                    Number(likeCountDisplay.textContent) - 1
+                                );
+                            }
+
+                        } else {
+
+                            success = await addLike(currentUserId, post.id, 'post');
+
+                            if (success) {
+                                likeButton.setAttribute('aria-pressed', 'true');
+
+
+                                likeCountDisplay.textContent =
+                                    Number(likeCountDisplay.textContent) + 1;
+                            }
+                        }
+
+                    } catch (error) {
+                        console.error('Error updating like:', error);
+                    }
+
+                    likeButton.disabled = false;
+                });
+
+            } catch (error) {
+                console.error('Error loading likes for post:', post.id, error);
+                likeButton.disabled = true;
+                likeCountDisplay.textContent = '—';
+            }
+        }
         container.appendChild(clone);
-    });
+
+    }
 }
 
 export async function createPost() {
@@ -244,6 +432,26 @@ export async function createPost() {
         audienceType,
         audienceValue
     });
+    const imageInput = document.getElementById('postImage');
+    const selectedImage = imageInput?.files[0];
+
+    let imagePath = null;
+
+    try {
+
+        if (selectedImage) {
+            imagePath = await uploadImage(
+                selectedImage,
+                authData.user.id
+            );
+        }
+
+    } catch (error) {
+
+        console.error('Error uploading post image:', error);
+        alert(`Image upload failed: ${error.message}`);
+        return;
+    }
 
     const { error } = await supabase
         .from('posts')
@@ -251,7 +459,7 @@ export async function createPost() {
             user_id: authData.user.id,
             title: title || null,
             post_text: description,
-            image_path: null,
+            image_path: imagePath,
             audience: 'All Students',
             audience_type: audienceType,
             audience_value: audienceValue
@@ -267,10 +475,9 @@ export async function createPost() {
     titleInput.value = '';
     descriptionInput.value = '';
 
-    const imageInput = document.getElementById('postImage');
-    if (imageInput) imageInput.value = '';
-
-    //Reset audience selections after a successful post.
+    if (imageInput) {
+        imageInput.value = '';
+    }
     audienceInput.value = 'All Students';
     handleAudienceChange();
 
