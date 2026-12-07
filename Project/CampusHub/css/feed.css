@@ -1,3 +1,4 @@
+
 * {
     margin: 0;
     padding: 0;
@@ -9,6 +10,7 @@ body {
     padding: 0;
     box-sizing: border-box;
 }
+
 .activity-feed-page {
     display: flex;
     flex-direction: column;
@@ -37,22 +39,252 @@ body {
     margin-top: 20px;
 }
 
-.create-post-block {
-    width: 100%;
-    max-width: none;
-    padding: 20px;
-    margin-bottom: 0;
-    background-color: #ffffff;
-    border: 1px solid #e4e6eb;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
+/* =========================================
+   CREATE POST INTERFACE
+========================================= */
 
 .CreatePostInterface {
     width: 100%;
     max-width: none;
-    margin-top: 20px;
+    margin-top: 4px;
 }
+
+/* Open Create Post button */
+.post-interface-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+    padding: 15px 20px;
+    background: #ffffff;
+    color: #ba0c2f;
+    border: 1px solid #e4e6eb;
+    border-radius: 12px;
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+    transition: all 0.2s ease;
+}
+
+.post-interface-button::before {
+    content: "+";
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    background: rgba(186, 12, 47, 0.09);
+    border-radius: 50%;
+    font-size: 21px;
+    font-weight: 400;
+}
+
+.post-interface-button:hover {
+    background: #fffafb;
+    border-color: #ba0c2f;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08);
+    transform: translateY(-1px);
+}
+
+/* Main Create Post container */
+#createPostInterface {
+    display: none;
+    width: 100%;
+    margin-top: 14px !important;
+    padding: 26px !important;
+    background: #ffffff !important;
+    border: 1px solid #e4e6eb !important;
+    border-radius: 14px !important;
+    box-shadow: 0 3px 12px rgba(0, 0, 0, 0.06);
+    animation: createPostAppear 0.2s ease;
+}
+
+@keyframes createPostAppear {
+    from {
+        opacity: 0;
+        transform: translateY(-6px);
+    }
+
+    to {
+        opacity: 1;
+        transform: translateY(0);
+    }
+}
+
+/* Form layout */
+#createPostInterface .interface {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+/* Form heading */
+#createPostInterface h2 {
+    font-size: 21px;
+    font-weight: 700;
+    color: #1c1e21;
+    margin: 0 0 8px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid #e4e6eb;
+}
+
+/* Form labels */
+#createPostInterface label {
+    display: block;
+    margin-top: 5px;
+    margin-bottom: -5px;
+    color: #34373b;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+/* Text fields and dropdowns */
+#createPostInterface input:not([type="file"]),
+#createPostInterface textarea,
+#createPostInterface select {
+    width: 100%;
+    padding: 12px 14px;
+    background-color: #f8f9fb;
+    color: #1c1e21;
+    border: 1px solid #dfe2e7;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    outline: none;
+    transition: border-color 0.2s ease,
+        box-shadow 0.2s ease,
+        background-color 0.2s ease;
+}
+
+#createPostInterface input:not([type="file"]) {
+    height: 44px;
+}
+
+#createPostInterface textarea {
+    min-height: 125px;
+    resize: vertical;
+    line-height: 1.6;
+}
+
+#createPostInterface input:focus,
+#createPostInterface textarea:focus,
+#createPostInterface select:focus {
+    background-color: #ffffff;
+    border-color: #ba0c2f;
+    box-shadow: 0 0 0 3px rgba(186, 12, 47, 0.09);
+}
+
+#createPostInterface input::placeholder,
+#createPostInterface textarea::placeholder {
+    color: #92969d;
+}
+
+/* Audience selection containers */
+#majorSelectContainer,
+#courseSubjectContainer,
+#yearSelectContainer {
+    width: 100%;
+    padding: 14px;
+    background: #f8f9fb;
+    border: 1px solid #e4e6eb;
+    border-radius: 9px;
+}
+
+#majorSelectContainer label,
+#courseSubjectContainer label,
+#yearSelectContainer label {
+    margin-top: 0;
+    margin-bottom: 10px;
+}
+
+/* Image upload */
+#createPostInterface input[type="file"] {
+    width: 100%;
+    padding: 13px;
+    background: #f8f9fb;
+    border: 1px dashed #c9cdd4;
+    border-radius: 9px;
+    color: #65676b;
+    font-family: inherit;
+    font-size: 13px;
+    cursor: pointer;
+    transition: border-color 0.2s ease,
+        background-color 0.2s ease;
+}
+
+#createPostInterface input[type="file"]:hover {
+    background: #fffafb;
+    border-color: #ba0c2f;
+}
+
+#createPostInterface input[type="file"]::file-selector-button {
+    padding: 8px 13px;
+    margin-right: 12px;
+    background: #ffffff;
+    color: #ba0c2f;
+    border: 1px solid #e4e6eb;
+    border-radius: 6px;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+/* Form action buttons */
+#createPostInterface > div:last-child {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 18px !important;
+    padding-top: 16px;
+    border-top: 1px solid #e4e6eb;
+}
+
+#createPostInterface button {
+    min-width: 105px;
+    padding: 11px 20px;
+    border: none;
+    border-radius: 8px;
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 0.2s ease,
+        transform 0.2s ease;
+}
+
+/* Share Post button */
+#createPostInterface button:first-child {
+    background: #ba0c2f;
+    color: #ffffff;
+}
+
+#createPostInterface button:first-child:hover {
+    background: #960a26;
+    transform: translateY(-1px);
+}
+
+/* Cancel button */
+#createPostInterface button:last-child {
+    background: #f0f2f5;
+    color: #555b64;
+}
+
+#createPostInterface button:last-child:hover {
+    background: #e4e6eb;
+}
+
+/* Keyboard accessibility */
+#createPostInterface button:focus-visible,
+.post-interface-button:focus-visible {
+    outline: 3px solid rgba(186, 12, 47, 0.25);
+    outline-offset: 3px;
+}
+
+/* =========================================
+   POST CARDS
+========================================= */
+
 .post-card {
     display: flex;
     flex-direction: column;
@@ -206,6 +438,9 @@ body {
 }
 
 .post-desc {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
     font-size: 16px;
     line-height: 1.6;
     color: #444;
@@ -250,120 +485,9 @@ body {
     padding-top: 10px;
 }
 
-.post-interface-button {
-    padding: 12px 20px;
-    background-color: #ba0c2f;
-    color: white;
-    border: none;
-    border-radius: 8px;
-    font-size: 15px;
-    font-weight: bold;
-    cursor: pointer;
-}
-
-.interface {
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-}
-
-#createPostInterface {
-    padding: 20px;
-    background-color: #ffffff;
-    border: 1px solid #e4e6eb;
-    border-radius: 12px;
-    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-}
-
-#createPostInterface h2 {
-    font-size: 20px;
-    margin-bottom: 8px;
-}
-
-#createPostInterface label {
-    font-size: 14px;
-    font-weight: bold;
-}
-
-#createPostInterface input,
-#createPostInterface textarea,
-#createPostInterface select {
-    width: 100%;
-    padding: 10px;
-    font-family: inherit;
-    font-size: 14px;
-    border: 1px solid #ccd0d5;
-    border-radius: 6px;
-    background-color: white;
-}
-
-#createPostInterface textarea {
-    min-height: 100px;
-    resize: vertical;
-}
-
-#createPostInterface button {
-    padding: 10px 16px;
-    background-color: #ba0c2f;
-    color: white;
-    border: none;
-    border-radius: 6px;
-    cursor: pointer;
-}
-
-#createPostInterface button:hover,
-.post-interface-button:hover {
-    background-color: #960a26;
-}
-
-@media (max-width: 600px) {
-    .activity-feed-page {
-        padding: 12px;
-    }
-
-    .feed-header h1 {
-        font-size: 28px;
-    }
-
-    .post-card {
-        padding: 16px;
-    }
-
-    .post-top-row {
-        grid-template-columns: 1fr;
-        gap: 12px;
-    }
-
-    .post-media {
-        width: 100%;
-    }
-
-    .post-image {
-        max-height: 350px;
-        aspect-ratio: 16 / 9;
-    }
-
-    .post-author-line {
-        gap: 4px;
-    }
-
-    .post-title {
-        font-size: 15px;
-    }
-
-    .post-desc {
-        font-size: 13px;
-    }
-}
-
-@media (max-width: 600px) {
-
-    textarea.comment,
-    .reply-input,
-    .edit-comment-input {
-        font-size: 16px;
-    }
-}
+/* =========================================
+   LIKE AND COMMENT ACTIONS
+========================================= */
 
 .post-actions {
     display: flex;
@@ -378,7 +502,9 @@ body {
     background-color: white;
     cursor: pointer;
     font-size: 14px;
-    transition: color 0.2s ease, background-color 0.2s ease, transform 0.2s ease;
+    transition: color 0.2s ease,
+        background-color 0.2s ease,
+        transform 0.2s ease;
 }
 
 .like-button {
@@ -393,7 +519,8 @@ body {
     font-size: 15px;
     font-weight: 500;
     cursor: pointer;
-    transition: color 0.2s ease, background-color 0.2s ease,
+    transition: color 0.2s ease,
+        background-color 0.2s ease,
         transform 0.2s ease;
 }
 
@@ -416,6 +543,10 @@ body {
     color: #666;
     font-size: 14px;
 }
+
+/* =========================================
+   COMMENTS
+========================================= */
 
 .comment-profile-image {
     width: 32px;
@@ -464,7 +595,7 @@ body {
     text-decoration: underline;
 }
 
-.comment-text>button {
+.comment-text > button {
     background: transparent;
     border: none;
     padding: 0;
@@ -475,7 +606,7 @@ body {
     cursor: pointer;
 }
 
-.comment-text>button:hover {
+.comment-text > button:hover {
     color: #960a26;
     text-decoration: underline;
 }
@@ -487,7 +618,8 @@ body {
     min-width: 0;
     overflow-wrap: anywhere;
     position: relative;
-    transition: box-shadow 0.2s ease, transform 0.2s ease;
+    transition: box-shadow 0.2s ease,
+        transform 0.2s ease;
 }
 
 .comment-text {
@@ -521,6 +653,10 @@ body {
     box-shadow: 0 3px 10px rgba(0, 0, 0, 0.12);
     transform: translateY(-2px);
 }
+
+/* =========================================
+   COMMENT OPTIONS MENU
+========================================= */
 
 .comment-options-container {
     position: absolute;
@@ -589,6 +725,15 @@ body {
     justify-content: center;
 }
 
+.comment-menu-item:hover {
+    background-color: rgba(186, 12, 47, 0.08);
+    color: #ba0c2f;
+}
+
+/* =========================================
+   COMMENT FORMS AND BUTTONS
+========================================= */
+
 .comment-form button.post,
 .submit-reply-button {
     background-color: #ba0c2f;
@@ -599,9 +744,7 @@ body {
     font-size: 13px;
     font-weight: 600;
     cursor: pointer;
-    transition-property: background-color;
-    transition-duration: 150ms;
-    transition-timing-function: ease-in-out;
+    transition: background-color 150ms ease-in-out;
 }
 
 .comment-form button.post:disabled,
@@ -655,13 +798,14 @@ textarea.comment {
     box-sizing: border-box;
     height: auto;
     overflow-y: hidden;
-    transition: border-color 150ms ease-in-out, box-shadow 150ms ease-in-out;
+    transition: border-color 150ms ease-in-out,
+        box-shadow 150ms ease-in-out;
 }
 
 .edit-comment-input:focus,
 .reply-input:focus,
 textarea.comment:focus {
-    border-color: solid #c8102e;
+    border-color: #c8102e;
     outline: none;
     box-shadow: inset 0 0 0 2px #c8102e;
 }
@@ -675,21 +819,14 @@ textarea.comment:focus {
     background-color: #f8f9fa;
 }
 
-.comment-menu-item:hover {
-    background-color: rgba(186, 12, 47, 0.08);
-    color: #ba0c2f;
-}
+/* =========================================
+   COMMENT INFORMATION
+========================================= */
 
 .comments-list .comment .comment-username {
     color: #000;
     font-size: 12px;
     font-weight: 400;
-}
-
-.creator-label {
-    color: #ba0c2f;
-    font-weight: 400;
-    font-size: 12px;
 }
 
 .creator-label {
@@ -720,6 +857,10 @@ textarea.comment:focus {
     align-items: stretch;
     width: fit-content;
 }
+
+/* =========================================
+   REPLIES
+========================================= */
 
 .view-replies-button,
 .hide-replies-button {
@@ -765,10 +906,9 @@ textarea.comment:focus {
     border-bottom: 5px solid #65676b;
     margin-left: 6px;
     vertical-align: middle;
-
 }
 
-.view-replies-button:not([hidden])+.hide-replies-button::before {
+.view-replies-button:not([hidden]) + .hide-replies-button::before {
     display: none;
 }
 
@@ -813,4 +953,76 @@ textarea.comment:focus {
 
 .comment-actions .comment-timestamp {
     margin-top: 0;
+}
+
+/* =========================================
+   RESPONSIVE DESIGN
+========================================= */
+
+@media (max-width: 600px) {
+    .activity-feed-page {
+        padding: 12px;
+    }
+
+    .feed-header h1 {
+        font-size: 28px;
+    }
+
+    .post-card {
+        padding: 16px;
+    }
+
+    .post-top-row {
+        grid-template-columns: 1fr;
+        gap: 12px;
+    }
+
+    .post-media {
+        width: 100%;
+    }
+
+    .post-image {
+        max-height: 350px;
+        aspect-ratio: 16 / 9;
+    }
+
+    .post-author-line {
+        gap: 4px;
+    }
+
+    .post-title {
+        font-size: 15px;
+    }
+
+    .post-desc {
+        font-size: 13px;
+    }
+
+    #createPostInterface {
+        padding: 18px !important;
+    }
+
+    #createPostInterface h2 {
+        font-size: 19px;
+    }
+
+    #createPostInterface > div:last-child {
+        flex-direction: column-reverse;
+    }
+
+    #createPostInterface button {
+        width: 100%;
+    }
+
+    .post-interface-button {
+        padding: 13px;
+    }
+}
+
+@media (max-width: 600px) {
+    textarea.comment,
+    .reply-input,
+    .edit-comment-input {
+        font-size: 16px;
+    }
 }
