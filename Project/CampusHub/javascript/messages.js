@@ -1,136 +1,330 @@
 import { supabase } from './supabaseClient.js';
+
 // Private Messaging - Section 10
 export function initializeMessages() {
     const conversationList = document.getElementById("conversation-list");
-    const messageFormElement = document.getElementById("message-form");
+    const messageForm = document.getElementById("message-form");
 
-    if (!conversationList || !messageFormElement) {
-        return;
-    }
+    if (!conversationList || !messageForm) return;
+    if (messageForm.dataset.initialized === "true") return;
 
-    if (messageFormElement.dataset.initialized === "true") {
-        return;
-    }
+    messageForm.dataset.initialized = "true";
 
-    messageFormElement.dataset.initialized = "true";
     const currentChatTitle = document.querySelector("#current-chat h2");
     const messageHistory = document.getElementById("message-history");
-    //Gets the message form and text box
-    const messageForm = document.getElementById("message-form")
     const messageInput = document.getElementById("message-input");
-    // Start the cursor at the beginning when clicking the textbox
-messageInput.addEventListener("click", function () {
-    messageInput.setSelectionRange(0, 0);
-});
-    // Enter sends the message; Shift + Enter adds a new line
-    messageInput.addEventListener("keydown", function (event) {
-        if (event.key === "Enter" && !event.shiftKey && !event.isComposing) {
-            event.preventDefault();
-            messageForm.requestSubmit();
-        }
-    });
-    let selectedConversation = null;
     const newConversationButton = document.getElementById("new-conversation-button");
-const studentSelect = document.getElementById("student-select");
+    const studentSelect = document.getElementById("student-select");
 
-const studentSearch = document.getElementById("student-search");
+    let selectedConversation = null;
+    let availableStudents = [];
+    let creatingConversation = false;
+    let loadingStudents = false;
+    let sendingMessage = false;
+    let messageLoadId = 0;
 
-// Filter the student dropdown as the user types
-studentSearch.addEventListener("input", function () {
-    const search = studentSearch.value.toLowerCase();
+    // Student search
+    const studentSearch = document.createElement("input");
+    studentSearch.type = "search";
+    studentSearch.id = "student-search";
+    studentSearch.placeholder = "Search students by name...";
+    studentSearch.setAttribute("aria-label", "Search students by name");
+    studentSearch.autocomplete = "off";
+    studentSearch.hidden = true;
 
-    for (const option of studentSelect.options) {
-        if (option.value === "") continue;
-
-        option.hidden = !option.textContent.toLowerCase().includes(search);
-    }
-});
-
-
-newConversationButton.addEventListener("click", async function () {
-    clearMessageError();
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-        showMessageError("Please log in first.");
-        return;
-    }
-
-    const { data: students, error } = await supabase
-        .from("profiles")
-        .select("id, name")
-        .neq("id", user.id)
-        .order("name");
-
-    if (error) {
-        console.error("Unable to load students:", error);
-        showMessageError("Unable to load students.");
-        return;
-    }
-
-    studentSelect.innerHTML = '<option value="">Select a student</option>';
-
-    for (const student of students) {
-        const option = document.createElement("option");
-        option.value = student.id;
-        option.textContent = student.name || "Unknown student";
-        studentSelect.appendChild(option);
-    }
-
-    studentSearch.hidden = false;
-    studentSelect.hidden = false;
-    studentSearch.value = "";
-    studentSearch.focus();
-});
-
-studentSelect.addEventListener("change", async function () {
-    const otherUserId = studentSelect.value;
-
-    if (!otherUserId) return;
-
-    const { data: { user }, error: authError } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-        showMessageError("Please log in first.");
-        return;
-    }
-
-    const { data: existing, error: lookupError } = await supabase
-        .from("conversations")
-        .select("id, user1_id, user2_id")
-        .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
-
-    if (lookupError) {
-        console.error("Unable to check conversations:", lookupError);
-        showMessageError("Unable to check conversations.");
-        return;
-    }
-
-    const previous = existing.find(chat =>
-        (chat.user1_id === user.id && chat.user2_id === otherUserId) ||
-        (chat.user2_id === user.id && chat.user1_id === otherUserId)
-    );
-
-    if (!previous) {
-        const { error } = await supabase
-            .from("conversations")
-            .insert({
-                user1_id: user.id,
-                user2_id: otherUserId
-            });
-
-        if (error) {
-            console.error("Unable to create conversation:", error);
-            showMessageError("Unable to create conversation.");
-            return;
-        }
-    }
+    const studentResults = document.createElement("div");
+    studentResults.id = "student-search-results";
+    studentResults.hidden = true;
 
     studentSelect.hidden = true;
-    studentSelect.value = "";
-    await loadConversations();
-});
+    studentSelect.after(studentSearch, studentResults);
+
+    function closeStudentSearch() {
+        studentSelect.hidden = true;
+        studentSelect.value = "";
+        studentSearch.hidden = true;
+        studentSearch.value = "";
+        studentResults.hidden = true;
+        studentResults.replaceChildren();
+    }
+
+    function displayStudentResults() {
+        const searchText = studentSearch.value.trim().toLowerCase();
+
+        studentResults.replaceChildren();
+
+        if (!searchText) return;
+
+        const matchingStudents = availableStudents.filter(student =>
+            (student.name || "").toLowerCase().includes(searchText)
+        );
+
+        if (matchingStudents.length === 0) {
+            studentResults.textContent = "No students found.";
+            return;
+        }
+
+        for (const student of matchingStudents) {
+            const result = document.createElement("button");
+            result.type = "button";
+            result.textContent = student.name || "Unknown student";
+
+            result.addEventListener("click", function () {
+                if (creatingConversation) return;
+
+                studentSelect.value = student.id;
+                studentSelect.dispatchEvent(new Event("change"));
+            });
+
+            studentResults.appendChild(result);
+        }
+    }
+
+    studentSearch.addEventListener("input", displayStudentResults);
+
+    // Loads students for a new conversation
+    newConversationButton.addEventListener("click", async function () {
+        if (loadingStudents || creatingConversation) return;
+
+        clearMessageError();
+
+        if (!studentSearch.hidden) {
+            closeStudentSearch();
+            return;
+        }
+
+        loadingStudents = true;
+
+        try {
+            const { data: { user }, error: authError } =
+                await supabase.auth.getUser();
+
+            if (authError || !user) {
+                showMessageError("Please log in first.");
+                return;
+            }
+
+            const { data: students, error } = await supabase
+                .from("profiles")
+                .select("id, name")
+                .neq("id", user.id)
+                .order("name");
+
+            if (error) {
+                console.error("Unable to load students:", error);
+                showMessageError("Unable to load students.");
+                return;
+            }
+
+            availableStudents = students || [];
+
+            studentSelect.innerHTML =
+                '<option value="">Select a student</option>';
+
+            for (const student of availableStudents) {
+                const option = document.createElement("option");
+                option.value = student.id;
+                option.textContent = student.name || "Unknown student";
+                studentSelect.appendChild(option);
+            }
+
+            studentSearch.hidden = false;
+            studentResults.hidden = false;
+            studentSearch.value = "";
+            studentResults.replaceChildren();
+            studentSearch.focus();
+
+        } finally {
+            loadingStudents = false;
+        }
+    });
+
+    // Creates or opens a conversation
+    studentSelect.addEventListener("change", async function () {
+        const otherUserId = studentSelect.value;
+
+        if (!otherUserId || creatingConversation) return;
+
+        creatingConversation = true;
+        clearMessageError();
+
+        try {
+            const { data: { user }, error: authError } =
+                await supabase.auth.getUser();
+
+            if (authError || !user) {
+                showMessageError("Please log in first.");
+                return;
+            }
+
+            const { data: existing, error: lookupError } = await supabase
+                .from("conversations")
+                .select("id, user1_id, user2_id")
+                .or(`user1_id.eq.${user.id},user2_id.eq.${user.id}`);
+
+            if (lookupError) {
+                console.error("Unable to check conversations:", lookupError);
+                showMessageError("Unable to check conversations.");
+                return;
+            }
+
+            let chat = (existing || []).find(conversation =>
+                (conversation.user1_id === user.id &&
+                    conversation.user2_id === otherUserId) ||
+                (conversation.user2_id === user.id &&
+                    conversation.user1_id === otherUserId)
+            );
+
+            if (!chat) {
+                const { data: created, error } = await supabase
+                    .from("conversations")
+                    .insert({
+                        user1_id: user.id,
+                        user2_id: otherUserId
+                    })
+                    .select("id, user1_id, user2_id")
+                    .single();
+
+                if (error) {
+                    console.error("Unable to create conversation:", error);
+                    showMessageError("Unable to create conversation.");
+                    return;
+                }
+
+                chat = created;
+            }
+
+            const student = availableStudents.find(
+                student => student.id === otherUserId
+            );
+
+            let chatElement = conversationList.querySelector(
+                `[data-conversation-id="${chat.id}"]`
+            );
+
+            // Only creates the selected conversation card
+            if (!chatElement) {
+                const { data: latestMessage } = await supabase
+                    .from("messages")
+                    .select("message_text, created_at")
+                    .eq("conversation_id", chat.id)
+                    .order("created_at", { ascending: false })
+                    .limit(1)
+                    .maybeSingle();
+
+                chatElement = createConversationCard(
+                    chat.id,
+                    student?.name || "Unknown student",
+                    latestMessage
+                );
+            }
+
+            closeStudentSearch();
+
+            moveConversationToTop(chatElement);
+
+            await openConversation(chatElement);
+
+        } finally {
+            creatingConversation = false;
+        }
+    });
+
+    function moveConversationToTop(conversation) {
+        const firstConversation =
+            conversationList.querySelector(".conversation");
+
+        if (firstConversation && firstConversation !== conversation) {
+            firstConversation.before(conversation);
+        } else if (!firstConversation) {
+            conversationList.appendChild(conversation);
+        }
+    }
+
+    // Formats the conversation timestamp
+    function formatConversationTime(createdAt) {
+        if (!createdAt) return "";
+
+        const messageDate = new Date(createdAt);
+        const today = new Date();
+        const yesterday = new Date(today);
+
+        yesterday.setDate(today.getDate() - 1);
+
+        if (messageDate.toDateString() === today.toDateString()) {
+            return messageDate.toLocaleTimeString([], {
+                hour: "numeric",
+                minute: "2-digit"
+            });
+        }
+
+        if (messageDate.toDateString() === yesterday.toDateString()) {
+            return "Yesterday";
+        }
+
+        return messageDate.toLocaleDateString([], {
+            month: "short",
+            day: "numeric",
+            year: messageDate.getFullYear() !== today.getFullYear()
+                ? "numeric"
+                : undefined
+        });
+    }
+
+    // Creates an individual conversation card
+    function createConversationCard(chatId, studentName, latestMessage) {
+        const conversation = document.createElement("div");
+        conversation.classList.add("conversation");
+        conversation.dataset.conversationId = chatId;
+
+        const name = document.createElement("h3");
+        name.textContent = studentName;
+
+        const preview = document.createElement("p");
+        preview.textContent =
+            latestMessage?.message_text || "No messages yet";
+
+        const previewTime = document.createElement("span");
+        previewTime.classList.add("conversation-time");
+        previewTime.textContent =
+            formatConversationTime(latestMessage?.created_at);
+
+        conversation.appendChild(name);
+        conversation.appendChild(preview);
+        conversation.appendChild(previewTime);
+
+        conversation.addEventListener("click", function () {
+            openConversation(conversation);
+        });
+
+        return conversation;
+    }
+
+    // Opens and highlights the selected conversation
+    async function openConversation(conversation) {
+        conversationList.querySelectorAll(".conversation")
+            .forEach(chat => chat.classList.remove("active"));
+
+        conversation.classList.add("active");
+
+        selectedConversation = conversation;
+
+        currentChatTitle.textContent =
+            conversation.querySelector("h3").textContent;
+
+        clearMessageError();
+
+        messageInput.disabled = false;
+        messageInput.placeholder = "Type a message...";
+
+        await loadMessages(conversation.dataset.conversationId);
+
+        if (selectedConversation === conversation) {
+            messageInput.focus();
+        }
+    }
+
+    // Loads existing conversations together
     async function loadConversations() {
         const { data: { user }, error: authError } =
             await supabase.auth.getUser();
@@ -151,265 +345,312 @@ studentSelect.addEventListener("change", async function () {
             return;
         }
 
-       conversationList.querySelectorAll(".conversation").forEach(function (conversation) {
-    conversation.remove();
-});
+        const conversations = await Promise.all(
+            (data || []).map(async function (chat) {
+                const otherUserId =
+                    chat.user1_id === user.id
+                        ? chat.user2_id
+                        : chat.user1_id;
 
-if (data.length === 0) {
-    return;
-}
-const conversationsWithTime = await Promise.all(
-    data.map(async function (chat) {
-        const { data: latestMessage, error } = await supabase
-            .from("messages")
-            .select("created_at")
-            .eq("conversation_id", chat.id)
-            .order("created_at", { ascending: false })
-            .limit(1)
-            .maybeSingle();
+                const [profileResult, messageResult] = await Promise.all([
+                    supabase
+                        .from("profiles")
+                        .select("name")
+                        .eq("id", otherUserId)
+                        .maybeSingle(),
 
-        if (error) {
-            console.error("Unable to load conversation time:", error);
+                    supabase
+                        .from("messages")
+                        .select("message_text, created_at")
+                        .eq("conversation_id", chat.id)
+                        .order("created_at", { ascending: false })
+                        .limit(1)
+                        .maybeSingle()
+                ]);
+
+                return {
+                    id: chat.id,
+                    name: profileResult.data?.name || "Unknown student",
+                    latestMessage: messageResult.data
+                };
+            })
+        );
+
+        conversations.sort(function (a, b) {
+            return new Date(b.latestMessage?.created_at || 0) -
+                new Date(a.latestMessage?.created_at || 0);
+        });
+
+        const fragment = document.createDocumentFragment();
+
+        for (const chat of conversations) {
+            const existingCard = conversationList.querySelector(
+                `[data-conversation-id="${chat.id}"]`
+            );
+
+            if (!existingCard) {
+                fragment.appendChild(
+                    createConversationCard(
+                        chat.id,
+                        chat.name,
+                        chat.latestMessage
+                    )
+                );
+            }
         }
 
-        return {
-            ...chat,
-            lastMessageTime: latestMessage?.created_at || null
-        };
-    })
-);
+        conversationList.appendChild(fragment);
+    }
 
-conversationsWithTime.sort(function (a, b) {
-    return new Date(b.lastMessageTime || 0) -
-           new Date(a.lastMessageTime || 0);
-});
+    // Displays a placeholder when there are no messages
+    function showEmptyChat(text) {
+        messageHistory.replaceChildren();
 
-        for (const chat of conversationsWithTime) { 
-            const conversation = document.createElement("div");
-            conversation.classList.add("conversation");
-            conversation.dataset.conversationId = chat.id;
+        const placeholder = document.createElement("div");
 
-            const otherUserId =
-                chat.user1_id === user.id ? chat.user2_id : chat.user1_id;
+        placeholder.style.display = "flex";
+        placeholder.style.flexDirection = "column";
+        placeholder.style.alignItems = "center";
+        placeholder.style.justifyContent = "center";
+        placeholder.style.minHeight = "300px";
+        placeholder.style.color = "#9ca3af";
+        placeholder.style.textAlign = "center";
+        placeholder.style.gap = "15px";
 
-            const { data: profile, error: profileError } = await supabase
-    .from("profiles")
-    .select("name")
-    .eq("id", otherUserId)
-    .maybeSingle();
+        const icon = document.createElement("i");
 
-if (profileError) {
-    console.error("Unable to load student name:", profileError);
-}
+        icon.className = "fas fa-comment-dots";
+        icon.style.fontSize = "42px";
+        icon.style.color = "#d1d5db";
+        icon.setAttribute("aria-hidden", "true");
 
-const name = document.createElement("h3");
-name.textContent = profile?.name || "Unknown student";
+        const message = document.createElement("p");
 
-            const preview = document.createElement("p");
+        message.textContent = text;
+        message.style.fontSize = "15px";
 
-const { data: latestMessage, error: latestMessageError } = await supabase
-    .from("messages")
-    .select("message_text, created_at ")
-    .eq("conversation_id", chat.id)
-    .order("created_at", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+        placeholder.appendChild(icon);
+        placeholder.appendChild(message);
 
-if (latestMessageError) {
-    console.error("Unable to load message preview:", latestMessageError);
-}
+        messageHistory.appendChild(placeholder);
+    }
 
-preview.textContent = latestMessage?.message_text || "No messages yet";
+    // Creates a message bubble
+    function createMessageBubble(text, createdAt, sent) {
+        const messageDiv = document.createElement("div");
 
-            const previewTime = document.createElement("span");
-previewTime.classList.add("conversation-time");
+        messageDiv.classList.add(
+            sent ? "sent-message" : "received-message"
+        );
 
-const messageDate = latestMessage?.created_at
-    ? new Date(latestMessage.created_at)
-    : null;
+        const paragraph = document.createElement("p");
+        paragraph.textContent = text;
+        paragraph.style.whiteSpace = "pre-wrap";
 
-if (messageDate) {
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(today.getDate() - 1);
+        const time = document.createElement("span");
+        time.classList.add("message-time");
 
-    if (messageDate.toDateString() === today.toDateString()) {
-        previewTime.textContent = messageDate.toLocaleTimeString([], {
+        time.textContent = new Date(createdAt).toLocaleTimeString([], {
             hour: "numeric",
             minute: "2-digit"
         });
-    } else if (messageDate.toDateString() === yesterday.toDateString()) {
-        previewTime.textContent = "Yesterday";
-    } else {
-        previewTime.textContent = messageDate.toLocaleDateString([], {
-            month: "short",
-            day: "numeric",
-            year: messageDate.getFullYear() !== today.getFullYear()
-                ? "numeric"
-                : undefined
-        });
+
+        messageDiv.appendChild(paragraph);
+        messageDiv.appendChild(time);
+
+        return messageDiv;
     }
-}
 
-            conversation.appendChild(name);
-            conversation.appendChild(preview);
-            conversation.appendChild(previewTime);
-
-            conversationList.appendChild(conversation);
-
-            conversation.addEventListener("click", async function () {
-                selectedConversation = conversation;
-                currentChatTitle.textContent = name.textContent;
-                clearMessageError();
-
-                await loadMessages(chat.id);
-                // Automatically focus the textbox when opening a conversation
-                messageInput.focus();
-            });
-        }
-    }
+    // Loads messages for the selected conversation
     async function loadMessages(conversationId) {
-        messageHistory.innerHTML = "";
+        const currentLoad = ++messageLoadId;
 
-        const { data: messages, error } = await supabase
-            .from("messages")
-            .select("id, sender_id, message_text, created_at")
-            .eq("conversation_id", conversationId)
-            .order("created_at", { ascending: true });
+        messageHistory.replaceChildren();
 
-        if (error) {
-            console.error("Error loading messages:", error);
+        const loading = document.createElement("p");
+        loading.textContent = "Loading messages...";
+        loading.style.color = "#9ca3af";
+        loading.style.textAlign = "center";
+        loading.style.padding = "20px";
+
+        messageHistory.appendChild(loading);
+
+        const [messageResult, authResult] = await Promise.all([
+            supabase
+                .from("messages")
+                .select("id, sender_id, message_text, created_at")
+                .eq("conversation_id", conversationId)
+                .order("created_at", { ascending: true }),
+
+            supabase.auth.getUser()
+        ]);
+
+        // Prevents older requests from displaying the wrong chat
+        if (currentLoad !== messageLoadId) return;
+
+        messageHistory.replaceChildren();
+
+        if (messageResult.error) {
+            console.error("Error loading messages:", messageResult.error);
+            showEmptyChat("Unable to load messages.");
             showMessageError("Unable to load messages.");
             return;
         }
 
-        const { data: { user } } = await supabase.auth.getUser();
+        const user = authResult.data.user;
+        const messages = messageResult.data || [];
 
-        for (const message of messages) {
-            const messageDiv = document.createElement("div");
-
-            messageDiv.classList.add(
-                message.sender_id === user?.id
-                    ? "sent-message"
-                    : "received-message"
-            );
-
-            const text = document.createElement("p");
-            text.textContent = message.message_text;
-
-            const time = document.createElement("span");
-            time.classList.add("message-time");
-            time.textContent = new Date(message.created_at)
-                .toLocaleTimeString([], {
-                    hour: "numeric",
-                    minute: "2-digit"
-                });
-
-            messageDiv.appendChild(text);
-            messageDiv.appendChild(time);
-            messageHistory.appendChild(messageDiv);
+        if (messages.length === 0) {
+            showEmptyChat("No messages yet. Say hello!");
+            return;
         }
 
+        const fragment = document.createDocumentFragment();
+
+        for (const message of messages) {
+            fragment.appendChild(
+                createMessageBubble(
+                    message.message_text,
+                    message.created_at,
+                    message.sender_id === user?.id
+                )
+            );
+        }
+
+        messageHistory.appendChild(fragment);
         messageHistory.scrollTop = messageHistory.scrollHeight;
     }
 
+    // Initial messaging screen
+    messageInput.disabled = true;
+    messageInput.placeholder = "Select a conversation first";
+
+    showEmptyChat("Select a conversation to start messaging.");
+
     loadConversations();
-    //Runs when the user presses the send button
+
+    // Enter sends a message, Shift + Enter creates a new line
+    messageInput.addEventListener("keydown", function (event) {
+        if (
+            event.key === "Enter" &&
+            !event.shiftKey &&
+            !event.isComposing
+        ) {
+            event.preventDefault();
+
+            if (
+                !sendingMessage &&
+                selectedConversation &&
+                messageInput.value.trim()
+            ) {
+                messageForm.requestSubmit();
+            }
+        }
+    });
+
+    // Sends a message
     messageForm.addEventListener("submit", async function (event) {
         event.preventDefault();
+
+        if (sendingMessage) return;
+
         clearMessageError();
+
         const messageText = messageInput.value.trim();
-        if (selectedConversation == null) {
-            showMessageError("Please select a conversation first.")
+
+        if (!selectedConversation) {
+            showMessageError("Please select a conversation first.");
             return;
         }
-        if (messageText.length === 0) {
+
+        if (!messageText) {
             showMessageError("Message cannot be empty.");
             return;
         }
-        //Prevent messages over 1000 characters
+
         if (messageText.length > 1000) {
             showMessageError("Message cannot exceed 1000 characters.");
             return;
         }
-        const { data: { user }, error: authError } =
-            await supabase.auth.getUser();
 
-        if (authError || !user) {
-            showMessageError("Please log in to send messages.");
-            return;
-        }
-
-        const conversationId = selectedConversation.dataset.conversationId;
+        const conversation = selectedConversation;
+        const conversationId = conversation.dataset.conversationId;
 
         if (!conversationId) {
             showMessageError("This conversation is not connected to the database.");
             return;
         }
 
-        const { error: sendError } = await supabase
-            .from("messages")
-            .insert({
-                conversation_id: conversationId,
-                sender_id: user.id,
-                message_text: messageText
-            });
+        sendingMessage = true;
 
-        if (sendError) {
-            console.error("Message failed:", sendError);
-            showMessageError("Unable to send message.");
-            return;
+        try {
+            const { data: { user }, error: authError } =
+                await supabase.auth.getUser();
+
+            if (authError || !user) {
+                showMessageError("Please log in to send messages.");
+                return;
+            }
+
+            const { error: sendError } = await supabase
+                .from("messages")
+                .insert({
+                    conversation_id: conversationId,
+                    sender_id: user.id,
+                    message_text: messageText
+                });
+
+            if (sendError) {
+                console.error("Message failed:", sendError);
+                showMessageError("Unable to send message.");
+                return;
+            }
+
+            const currentTime = new Date();
+
+            conversation.querySelector("p").textContent = messageText;
+
+            conversation.querySelector("span").textContent =
+                formatConversationTime(currentTime);
+
+            moveConversationToTop(conversation);
+
+            if (selectedConversation === conversation) {
+                if (messageInput.value.trim() === messageText) {
+                    messageInput.value = "";
+                }
+
+                await loadMessages(conversationId);
+
+                if (selectedConversation === conversation) {
+                    messageInput.focus();
+                }
+            }
+
+        } finally {
+            sendingMessage = false;
         }
-        //Gets the current time
-        const currentTime = new Date();
-        const formattedTime = currentTime.toLocaleTimeString([], {
-            hour: "numeric",
-            minute: "2-digit"
-        });
-        //Creates the sent message container
-        const sentMessage = document.createElement("div");
-        sentMessage.classList.add("sent-message");
-        //Creates the message text
-        const messageParagraph = document.createElement("p");
-        messageParagraph.textContent = messageText;
-        //Creates the message timestamp
-        const messageTime = document.createElement("span");
-        messageTime.classList.add("message-time");
-        messageTime.textContent = formattedTime;
-        //Adds the text and timestamp to the message
-        sentMessage.appendChild(messageParagraph);
-        sentMessage.appendChild(messageTime);
-        //Displays the messsage in the conversation 
-        messageHistory.appendChild(sentMessage);
-        //Updates the conversation preview
-        const recentMessage = selectedConversation.querySelector("p");
-        const recentMessageTime = selectedConversation.querySelector("span");
-        recentMessage.textContent = messageText;
-        recentMessageTime.textContent = formattedTime;
-        //Clears the text box after sending
-        messageInput.value = "";
-        //Scrolls down to the newest message
-        messageHistory.scrollTop = messageHistory.scrollHeight;
     });
-    //Displays an error message
+
+    // Displays an error message
     function showMessageError(errorText) {
         let messageError = document.getElementById("message-error");
-        //Creates the error element if it does not exist yet
+
         if (!messageError) {
             messageError = document.createElement("p");
             messageError.id = "message-error";
             messageForm.appendChild(messageError);
         }
-        messageError.textContent = errorText;
 
+        messageError.textContent = errorText;
     }
-    //Clears an old error message
+
+    // Clears an old error message
     function clearMessageError() {
         const messageError = document.getElementById("message-error");
+
         if (messageError) {
             messageError.textContent = "";
         }
     }
-
-
 }
